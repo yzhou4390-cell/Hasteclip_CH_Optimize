@@ -1,0 +1,23 @@
+name: 功能建议
+description: 希望 HasteClip CH Optimize 增加或改进的功能
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出建议。请说明使用场景和希望达到的效果。
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 希望增加什么功能？
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: 为什么需要它？
+      description: 你现在是怎么做的，这个功能会解决什么问题？
+    validations:
+      required: false

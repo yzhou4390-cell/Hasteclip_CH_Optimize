@@ -1,0 +1,115 @@
+# Every pull request, and main, built and tested on Windows, macOS and Linux:
+# a change is usually made on one of them, and this says how it fares on the
+# other two (CLAUDE.md, "Platforms"). Clippy builds everything, the tests
+# too; then the tests run. Free for a public repo, like the release.
+
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run still going.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    # 24.04, not older: the pipewire crate needs PipeWire 1.0's headers (as
+    # the release). Without libavcodec's headers the playback shim is built
+    # to use ffmpeg processes, which is enough to check.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - run: sudo apt-get update && sudo apt-get install -y build-essential libclang-dev libpipewire-0.3-dev libdbus-1-dev libasound2-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo clippy --workspace --all-targets
+
+      # The tests run ffmpeg (making test clips, trimming, sharing): the
+      # release's own build, read from its script so the two can't differ,
+      # with its libraries beside it.
+      - name: ffmpeg
+        run: |
+          eval "$(grep -E '^ffmpeg_(build|url|sha256)=' scripts/release-linux.sh)"
+          curl -fsSL "$ffmpeg_url" -o "$RUNNER_TEMP/ffmpeg.tar.xz"
+          echo "$ffmpeg_sha256  $RUNNER_TEMP/ffmpeg.tar.xz" | sha256sum -c
+          tar -C "$RUNNER_TEMP" -xf "$RUNNER_TEMP/ffmpeg.tar.xz"
+          echo "$RUNNER_TEMP/$ffmpeg_build/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/$ffmpeg_build/lib" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/$ffmpeg_build/bin/ffmpeg" -hide_banner -version | sed -n 1p
+
+      - run: cargo test --workspace
+
+  mac:
+    # Apple Silicon, built for the macOS the release supports.
+    runs-on: macos-15
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo clippy --workspace --all-targets
+
+      # The release's own ffmpeg and ffprobe, as on Linux.
+      - name: ffmpeg
+        run: |
+          eval "$(grep -E '^(ffmpeg_url|ffmpeg_sha256|ffprobe_sha256)=' scripts/release-mac.sh)"
+          mkdir -p "$RUNNER_TEMP/ffmpeg"
+          for tool in ffmpeg ffprobe; do
+            sha256="${tool}_sha256"
+            curl -fsSL "$ffmpeg_url/$tool.zip" -o "$RUNNER_TEMP/$tool.zip"
+            echo "${!sha256}  $RUNNER_TEMP/$tool.zip" | shasum -a 256 -c
+            unzip -oq "$RUNNER_TEMP/$tool.zip" -d "$RUNNER_TEMP/ffmpeg"
+          done
+          echo "$RUNNER_TEMP/ffmpeg" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/ffmpeg/ffmpeg" -hide_banner -version | sed -n 1p
+
+      - run: cargo test --workspace
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo clippy --workspace --all-targets
+
+      # The release's own ffmpeg and ffprobe, as on Linux (the download's
+      # address as scripts/release.ps1 makes it).
+      - name: ffmpeg
+        run: |
+          Select-String -Path scripts/release.ps1 -Pattern '^\$ffmpeg(Version|Sha256) = ' | ForEach-Object { Invoke-Expression $_.Line }
+          $zip = Join-Path $env:RUNNER_TEMP 'ffmpeg.zip'
+          Invoke-WebRequest "https://github.com/GyanD/codexffmpeg/releases/download/$ffmpegVersion/ffmpeg-$ffmpegVersion-essentials_build.zip" -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($hash -ne $ffmpegSha256) { throw "ffmpeg download has the wrong checksum: $hash" }
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          $bin = Join-Path $env:RUNNER_TEMP "ffmpeg-$ffmpegVersion-essentials_build\bin"
+          Add-Content $env:GITHUB_PATH $bin
+          (& (Join-Path $bin 'ffmpeg.exe') -hide_banner -version)[0]
+
+      - run: cargo test --workspace

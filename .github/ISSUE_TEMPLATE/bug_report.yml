@@ -1,0 +1,70 @@
+name: Bug 报告
+description: 程序没有按预期工作
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！本项目是 HasteClip 的**非官方中文优化版**。请尽量提供可复现步骤和日志。
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么？
+      description: 请描述实际问题，以及你期望的结果。截图或短视频会有帮助。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 ...
+        2. 点击 ...
+        3. 看到问题 ...
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: HasteClip CH Optimize 版本
+      description: 可在设置 → 应用 → 开源协议与二次开发声明中查看。
+      placeholder: "1.0.8"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: system
+    attributes:
+      label: 系统
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+
+  - type: input
+    id: setup
+    attributes:
+      label: 系统版本与显卡
+      placeholder: Windows 11, RX 6800 XT
+    validations:
+      required: false
+
+  - type: textarea
+    id: log
+    attributes:
+      label: 日志
+      description: |
+        方便的话，请把日志文件拖到这里。
+
+        - Windows: `%LOCALAPPDATA%\hasteclip\logs\hasteclip.log`
+        - Linux: `~/.local/share/hasteclip/logs/hasteclip.log`
+        - macOS: 没有日志文件，可跳过此项。
+
+        如果程序崩溃，也可以附上 `hasteclip.previous.log`。
+    validations:
+      required: false
