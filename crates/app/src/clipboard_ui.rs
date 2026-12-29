@@ -33,12 +33,12 @@ impl App {
         let what = match (&copied.group, names.as_slice()) {
             (Some(g), _) => g.clone(),
             (None, [one]) => one.clone(),
-            (None, many) => format!("{} sources", many.len()),
+            (None, many) => format!("{} 个来源", many.len()),
         };
         ctx.copy_text(names.join("\n"));
         self.canvas.clipboard = Some(copied);
         if !cut {
-            self.toast_icon(icon::COPY, format!("Copied {what}"));
+            self.toast_icon(icon::COPY, format!("已复制 {what}"));
             return;
         }
         let was = self.arrangement();
@@ -50,7 +50,7 @@ impl App {
         }
         self.forget_gone_selection();
         self.keep_for_undo(was);
-        self.toast_action(icon::SCISSORS, format!("Cut {what}"), "Undo", crate::shell::ToastAction::UndoSources);
+        self.toast_action(icon::SCISSORS, format!("已剪切 {what}"), "撤销", crate::shell::ToastAction::UndoSources);
     }
 
     /// What was copied, into the scene shown, in front of what's selected,
@@ -71,10 +71,9 @@ impl App {
             self.keep_for_undo(was);
         }
         if !pasted.there.is_empty() {
-            let verb = if pasted.there.len() == 1 { "is" } else { "are" };
-            self.toast_icon(icon::INFO, format!("{} {verb} in this scene already", crate::inspector_ui::and_list(&pasted.there)));
+            self.toast_icon(icon::INFO, format!("{} 已在当前场景中", crate::inspector_ui::and_list(&pasted.there)));
         } else if !pasted.full.is_empty() {
-            self.toast_icon(icon::INFO, "This scene has a webcam: a scene shows one here");
+            self.toast_icon(icon::INFO, "当前场景已有摄像头：一个场景只能显示一个摄像头");
         }
     }
 
@@ -116,11 +115,11 @@ impl App {
         let ctrl = crate::shortcuts::cmd_name();
         let keys = |k: &[&str]| Some(k.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>());
         if selection {
-            if Item::new("Cut").icon(icon::SCISSORS).keys(keys(&[ctrl, "X"])).tip("Out of this scene, to paste into another").show(ui).clicked() {
+            if Item::new("剪切").icon(icon::SCISSORS).keys(keys(&[ctrl, "X"])).tip("从当前场景移除，可粘贴到其他场景").show(ui).clicked() {
                 self.copy_selected(ui.ctx(), true);
                 ui.close();
             }
-            if Item::new("Copy").icon(icon::COPY).keys(keys(&[ctrl, "C"])).tip("To paste into another scene, placed as here").show(ui).clicked() {
+            if Item::new("复制").icon(icon::COPY).keys(keys(&[ctrl, "C"])).tip("复制后可粘贴到其他场景，保持当前位置和大小").show(ui).clicked() {
                 self.copy_selected(ui.ctx(), false);
                 ui.close();
             }
@@ -128,13 +127,13 @@ impl App {
         // Paste, with nothing copied: there only in the preview's own menu,
         // greyed (a source's and a group's are long enough).
         let copied = self.canvas.clipboard.clone();
-        let tip = "The same source, placed as it was where it was copied (a copy of it, in a scene that has it)";
-        if (copied.is_some() || !selection) && Item::new("Paste").icon(icon::CLIPBOARD_TEXT).enabled(copied.is_some()).keys(keys(&[ctrl, "V"])).tip(tip).show(ui).clicked() {
+        let tip = "同一来源按复制时的位置和大小粘贴（目标场景已有该来源时，粘贴的是其独立副本）";
+        if (copied.is_some() || !selection) && Item::new("粘贴").icon(icon::CLIPBOARD_TEXT).enabled(copied.is_some()).keys(keys(&[ctrl, "V"])).tip(tip).show(ui).clicked() {
             self.paste_copied(false, aspect);
             ui.close();
         }
         let copies = copied.is_some_and(|c| c.sources.iter().any(|s| matches!(s, crate::settings::CopiedSource::Visual(_))));
-        if copies && Item::new("Paste as a copy").icon(icon::CLIPBOARD).keys(keys(&[ctrl, "Shift", "V"])).tip("A source of its own: what it shows changes here alone").show(ui).clicked() {
+        if copies && Item::new("作为副本粘贴").icon(icon::CLIPBOARD).keys(keys(&[ctrl, "Shift", "V"])).tip("创建独立副本：只修改当前场景中它显示的内容").show(ui).clicked() {
             self.paste_copied(true, aspect);
             ui.close();
         }

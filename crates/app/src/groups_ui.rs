@@ -45,7 +45,7 @@ impl App {
         }
         self.settings.ungroup(id);
         self.forget_gone_selection();
-        self.toast_action(icon::TRASH, format!("Took {} out of this scene", g.name), "Undo", crate::shell::ToastAction::UndoSources);
+        self.toast_action(icon::TRASH, format!("已将 {} 移出当前场景", g.name), "撤销", crate::shell::ToastAction::UndoSources);
     }
 
     /// Group `id`'s row dragged in the layers past `target` (a source on
@@ -174,11 +174,11 @@ impl App {
         let Some(g) = self.settings.group(id).cloned() else { return };
         let ctrl = crate::shortcuts::cmd_name();
         let keys = |k: &[&str]| Some(k.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>());
-        if Item::new("Rename").icon(icon::PENCIL_SIMPLE).keys(keys(&["F2"])).show(ui).clicked() {
+        if Item::new("重命名").icon(icon::PENCIL_SIMPLE).keys(keys(&["F2"])).show(ui).clicked() {
             ui.data_mut(|d| d.insert_temp(egui::Id::new(("rename_group", id)).with("draft"), g.name.clone()));
             ui.close();
         }
-        if Item::new("Ungroup").icon(icon::FOLDER_SIMPLE_MINUS).keys(keys(&[ctrl, "Shift", "G"])).tip("Its sources on their own again, where they are").show(ui).clicked() {
+        if Item::new("取消编组").icon(icon::FOLDER_SIMPLE_MINUS).keys(keys(&[ctrl, "Shift", "G"])).tip("来源恢复独立，保持当前位置和大小").show(ui).clicked() {
             self.settings.ungroup(id);
             self.canvas.selected = None;
             ui.close();
@@ -186,15 +186,15 @@ impl App {
         let others: Vec<(u64, String)> = self.settings.scenes.iter().filter(|s| s.id != self.settings.active_scene).map(|s| (s.id, s.name.clone())).collect();
         if !others.is_empty() {
             let mut to: Vec<(u64, String)> = Vec::new();
-            ui_kit::submenu(ui, Item::new("Copy to scene").icon(icon::COPY_SIMPLE), |ui| {
+            ui_kit::submenu(ui, Item::new("复制到场景").icon(icon::COPY_SIMPLE), |ui| {
                 for (sid, name) in &others {
-                    if Item::new(name.clone()).tip("Its sources, placed as here, in this group there").show(ui).clicked() {
+                    if Item::new(name.clone()).tip("将该分组的来源按当前位置和大小放入此场景").show(ui).clicked() {
                         to = vec![(*sid, name.clone())];
                     }
                 }
                 if others.len() > 1 {
                     ui_kit::menu_sep(ui);
-                    if Item::new("Every scene").show(ui).clicked() {
+                    if Item::new("所有场景").show(ui).clicked() {
                         to.clone_from(&others);
                     }
                 }
@@ -203,8 +203,8 @@ impl App {
                 for (sid, _) in &to {
                     self.settings.copy_group_to_scene(id, *sid);
                 }
-                let where_ = if to.len() == 1 { to[0].1.clone() } else { "every scene".to_owned() };
-                self.toast_icon(icon::COPY_SIMPLE, format!("Copied {} to {where_}", g.name));
+                let where_ = if to.len() == 1 { to[0].1.clone() } else { "所有场景".to_owned() };
+                self.toast_icon(icon::COPY_SIMPLE, format!("已将 {} 复制到 {where_}", g.name));
                 ui.close();
             }
         }
@@ -213,16 +213,16 @@ impl App {
         self.clipboard_items(ui, true, aspect);
         ui_kit::menu_sep(ui);
         let locked = self.group_locked(id);
-        if Item::new(if locked { "Unlock" } else { "Lock" }).icon(if locked { icon::LOCK_SIMPLE_OPEN } else { icon::LOCK_SIMPLE }).keys(keys(&[ctrl, "Shift", "L"])).show(ui).clicked() {
+        if Item::new(if locked { "解锁" } else { "锁定" }).icon(if locked { icon::LOCK_SIMPLE_OPEN } else { icon::LOCK_SIMPLE }).keys(keys(&[ctrl, "Shift", "L"])).show(ui).clicked() {
             self.set_group_locked(id, !locked);
             ui.close();
         }
         let on = self.group_enabled(id);
-        if Item::new(if on { "Hide" } else { "Show" }).icon(if on { icon::EYE_SLASH } else { icon::EYE }).keys(keys(&["H"])).show(ui).clicked() {
+        if Item::new(if on { "隐藏" } else { "显示" }).icon(if on { icon::EYE_SLASH } else { icon::EYE }).keys(keys(&["H"])).show(ui).clicked() {
             self.set_group_enabled(id, !on);
             ui.close();
         }
-        if Item::new("Remove").icon(icon::TRASH).danger().keys(keys(&["Del"])).tip("Take its sources out of this scene").show(ui).clicked() {
+        if Item::new("移除").icon(icon::TRASH).danger().keys(keys(&["Del"])).tip("将该分组中的来源移出当前场景").show(ui).clicked() {
             self.remove_group(id);
             ui.close();
         }

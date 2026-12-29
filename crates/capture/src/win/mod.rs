@@ -507,6 +507,24 @@ impl Session {
             // the recording's own capture is (see `Source`).
             let converter = d3d::Converter::new(&gpu, &blend.average, overlay.clone(), true, &encoder.pool.textures, true, width, height, s.fps, s.screen.clone())?;
             let preview = d3d::Previewer::new(&gpu, &latest, overlay, width, height, s.fps, s.screen.clone(), crate::preview::new_producer())?;
+            // Warm up the frame converter before the capture clock starts.
+            // Its first uses in a session (lazy D3D shader compilation and an
+            // idle GPU's clock ramp) took tens of milliseconds a frame for the
+            // first seconds, so the pacer started late, caught up in a burst
+            // and filled the encoder's queue; pausing and restarting the
+            // buffer afterwards was fine because the GPU was warm by then.
+            // Convert a few frames here, before anything is timed or encoded.
+            let warm = Instant::now();
+            let mut warmed = 0u32;
+            while warmed == 0 || (warm.elapsed() < Duration::from_millis(300) && warmed < 240) {
+                if let Some(slot) = encoder.pool.take() {
+                    let _ = converter.convert(slot);
+                    encoder.pool.give(slot);
+                    warmed += 1;
+                }
+                thread::sleep(Duration::from_millis(2));
+            }
+            crate::diag_record(format!("[session] converter warm-up: {warmed} conversions in {} ms before capture started", warm.elapsed().as_millis()));
             session.stream_from = Some(StreamFrom {
                 gpu: gpu.clone(),
                 average: blend.average.clone(),

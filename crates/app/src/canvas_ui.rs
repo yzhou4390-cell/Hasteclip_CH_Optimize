@@ -754,11 +754,11 @@ impl App {
     fn canvas_menu(&mut self, ui: &mut egui::Ui) {
         let ctrl = crate::shortcuts::cmd_name();
         let keys = |k: &[&str]| Some(k.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>());
-        if Item::new("Undo").icon(icon::ARROW_COUNTER_CLOCKWISE).enabled(!self.canvas.undo.is_empty()).keys(keys(&[ctrl, "Z"])).show(ui).clicked() {
+        if Item::new("撤销").icon(icon::ARROW_COUNTER_CLOCKWISE).enabled(!self.canvas.undo.is_empty()).keys(keys(&[ctrl, "Z"])).show(ui).clicked() {
             self.undo_arrangement();
             ui.close();
         }
-        if Item::new("Redo").icon(icon::ARROW_CLOCKWISE).enabled(!self.canvas.redo.is_empty()).keys(keys(&[ctrl, "Shift", "Z"])).show(ui).clicked() {
+        if Item::new("重做").icon(icon::ARROW_CLOCKWISE).enabled(!self.canvas.redo.is_empty()).keys(keys(&[ctrl, "Shift", "Z"])).show(ui).clicked() {
             self.redo_arrangement();
             ui.close();
         }
@@ -766,12 +766,12 @@ impl App {
         let aspect = self.frame_aspect().unwrap_or(16.0 / 9.0);
         self.clipboard_items(ui, false, aspect);
         crate::ui_kit::menu_sep(ui);
-        if Item::new("Video size and frame rate…").icon(icon::FRAME_CORNERS).show(ui).clicked() {
+        if Item::new("视频尺寸与帧率…").icon(icon::FRAME_CORNERS).show(ui).clicked() {
             self.sources_view.editing = Some(crate::inspector_ui::Editing::Video);
             ui.close();
         }
         let mut on = None;
-        crate::ui_kit::submenu(ui, Item::new("Preview on monitor").icon(icon::PROJECTOR_SCREEN), |ui| on = self.projector_items(ui));
+        crate::ui_kit::submenu(ui, Item::new("在显示器上预览").icon(icon::PROJECTOR_SCREEN), |ui| on = self.projector_items(ui));
         if let Some(d) = on {
             self.open_projector(&d);
             ui.close();
@@ -1309,15 +1309,15 @@ impl App {
         // What it does, it does to each source picked with it in the list.
         let set = self.grouping(layer);
         let many = set.len() > 1;
-        let counted = |one: &str| if many { format!("{one} {} sources", set.len()) } else { one.to_owned() };
+        let counted = |one: &str| if many { format!("{one} {} 个来源", set.len()) } else { one.to_owned() };
         // Its settings, but in their dialog (whose ⋯ this is).
         let in_dialog = self.sources_view.editing.is_some();
-        if !in_dialog && Item::new("Settings…").icon(icon::SLIDERS_HORIZONTAL).tip("What it shows, and where: in a dialog").show(ui).clicked() {
+        if !in_dialog && Item::new("设置…").icon(icon::SLIDERS_HORIZONTAL).tip("在这里设置显示的内容和位置").show(ui).clicked() {
             self.edit_layer(layer);
             ui.close();
         }
         // Its name, in its row (or its settings' head, where they're open).
-        if Item::new("Rename").icon(icon::PENCIL_SIMPLE).keys(keys(&["F2"])).show(ui).clicked() {
+        if Item::new("重命名").icon(icon::PENCIL_SIMPLE).keys(keys(&["F2"])).show(ui).clicked() {
             self.rename_layer(ui.ctx(), layer);
             ui.close();
         }
@@ -1325,8 +1325,8 @@ impl App {
         // Cut, copy, paste; a copy of it here, it into another scene.
         self.clipboard_items(ui, true, aspect);
         let visuals: Vec<Layer> = set.iter().copied().filter(|l| matches!(l, Layer::Visual(_))).collect();
-        let label = if visuals.len() > 1 { format!("Duplicate {} sources", visuals.len()) } else { "Duplicate".to_owned() };
-        if !visuals.is_empty() && Item::new(label).icon(icon::STACK_PLUS).keys(keys(&[ctrl, "D"])).tip("A copy of its own, in this scene").show(ui).clicked() {
+        let label = if visuals.len() > 1 { format!("为 {} 个来源创建副本", visuals.len()) } else { "创建独立副本".to_owned() };
+        if !visuals.is_empty() && Item::new(label).icon(icon::STACK_PLUS).keys(keys(&[ctrl, "D"])).tip("在本场景中创建独立副本（可单独调整）").show(ui).clicked() {
             self.duplicate_layers(&visuals, aspect);
             ui.close();
         }
@@ -1348,10 +1348,10 @@ impl App {
         let resettable: Vec<(bool, bool)> = set.iter().map(|l| self.layer_resettable(*l, aspect)).collect();
         let (position, size) = (resettable.iter().any(|r| r.0), resettable.iter().any(|r| r.1));
         let (place_tip, size_tip) = match layer {
-            Layer::Screen if self.video_shaped() => ("Back in the middle of the video, its size kept", "Back to the size the video gives it, where it is"),
-            Layer::Screen => ("Back in the middle of the video, its size kept", "As big as the video again, where it is"),
-            Layer::Webcam(_) => ("Back to the bottom-right corner, its size kept", "A quarter of the video wide again, where it is"),
-            Layer::Visual(_) => ("Back in the middle of the video, its size kept", "Its own size again (a pixel of it a pixel of the video), where it is"),
+            Layer::Screen if self.video_shaped() => ("回到视频中央，保持当前大小", "恢复为视频赋予的大小，位置不变"),
+            Layer::Screen => ("回到视频中央，保持当前大小", "恢复为与视频一样大，位置不变"),
+            Layer::Webcam(_) => ("回到右下角，保持当前大小", "恢复为视频宽度的四分之一，位置不变"),
+            Layer::Visual(_) => ("回到视频中央，保持当前大小", "恢复自身大小（图像像素与视频像素 1:1），位置不变"),
         };
         let cropped = self.layer_cropped(layer).filter(|_| !many);
         let (mirrored, upside_down) = self.layer_flips(layer);
@@ -1360,7 +1360,7 @@ impl App {
         // stretched resolution).
         let framing = (screen && !many).then(|| self.settings.screen.placed.is_none().then_some(self.settings.framing));
         let mut act = None;
-        crate::ui_kit::submenu(ui, Item::new("Transform").icon(icon::BOUNDING_BOX), |ui| {
+        crate::ui_kit::submenu(ui, Item::new("变换").icon(icon::BOUNDING_BOX), |ui| {
             if let Some(now) = framing {
                 for (f, _, label, tip) in FRAMINGS {
                     if Item::new(label).check(now == Some(f)).tip(tip).show(ui).clicked() {
@@ -1369,28 +1369,28 @@ impl App {
                 }
                 crate::ui_kit::menu_sep(ui);
             }
-            if Item::new("Reset position").icon(icon::ARROWS_OUT_CARDINAL).enabled(position).tip(place_tip).show(ui).clicked() {
+            if Item::new("重置位置").icon(icon::ARROWS_OUT_CARDINAL).enabled(position).tip(place_tip).show(ui).clicked() {
                 act = Some(Act::ResetPosition);
             }
-            if Item::new("Reset size").icon(icon::RESIZE).enabled(size).tip(size_tip).show(ui).clicked() {
+            if Item::new("重置大小").icon(icon::RESIZE).enabled(size).tip(size_tip).show(ui).clicked() {
                 act = Some(Act::ResetSize);
             }
             if let Some(cropped) = cropped
-                && Item::new("Reset crop").icon(icon::ARROWS_OUT).enabled(cropped).tip("All of its picture again").show(ui).clicked()
+                && Item::new("重置裁剪").icon(icon::ARROWS_OUT).enabled(cropped).tip("恢复显示完整画面").show(ui).clicked()
             {
                 act = Some(Act::ResetCrop);
             }
             crate::ui_kit::menu_sep(ui);
             // Turned a quarter at a time, as it's seen.
-            for (label, ic, by) in [("Turn clockwise", icon::ARROW_CLOCKWISE, 1), ("Turn anticlockwise", icon::ARROW_COUNTER_CLOCKWISE, -1)] {
+            for (label, ic, by) in [("顺时针旋转", icon::ARROW_CLOCKWISE, 1), ("逆时针旋转", icon::ARROW_COUNTER_CLOCKWISE, -1)] {
                 if Item::new(label).icon(ic).show(ui).clicked() {
                     act = Some(Act::Turn(by));
                 }
             }
-            if Item::new("Mirror").icon(icon::FLIP_HORIZONTAL).check(mirrored).tip("Flip left to right").show(ui).clicked() {
+            if Item::new("水平镜像").icon(icon::FLIP_HORIZONTAL).check(mirrored).tip("左右翻转").show(ui).clicked() {
                 act = Some(Act::Flip(true));
             }
-            if Item::new("Flip upside down").icon(icon::FLIP_VERTICAL).check(upside_down).show(ui).clicked() {
+            if Item::new("垂直翻转").icon(icon::FLIP_VERTICAL).check(upside_down).show(ui).clicked() {
                 act = Some(Act::Flip(false));
             }
         });
@@ -1410,8 +1410,8 @@ impl App {
         if cropped.is_some() {
             // Its handles crop till Done or Enter, on the preview (the
             // dialog closes for it).
-            let tip = format!("Drag its handles to cut its edges off, till Done or Enter ({} and a handle do it too)", crate::shortcuts::alt_name());
-            if Item::new("Crop").icon(icon::CROP).tip(tip).show(ui).clicked() {
+            let tip = format!("拖动控制点裁掉画面边缘，按“完成”或回车确认（也可用 {} 加控制点）", crate::shortcuts::alt_name());
+            if Item::new("裁剪").icon(icon::CROP).tip(tip).show(ui).clicked() {
                 self.select_layer(layer);
                 self.canvas.crop_mode = Some(layer);
                 self.sources_view.editing = None;
@@ -1424,17 +1424,17 @@ impl App {
             let at = order.iter().position(|l| *l == layer).unwrap_or(0);
             let (front, back) = if many { (true, true) } else { (at > 0, at + 1 < order.len()) };
             let mut step = None;
-            crate::ui_kit::submenu(ui, Item::new("Order").icon(icon::ARROWS_DOWN_UP), |ui| {
-                if Item::new("Bring to front").icon(icon::SELECTION_FOREGROUND).enabled(front).keys(keys(&[ctrl, "Shift", "]"])).show(ui).clicked() {
+            crate::ui_kit::submenu(ui, Item::new("层级").icon(icon::ARROWS_DOWN_UP), |ui| {
+                if Item::new("置于顶层").icon(icon::SELECTION_FOREGROUND).enabled(front).keys(keys(&[ctrl, "Shift", "]"])).show(ui).clicked() {
                     step = Some(OrderStep::Front);
                 }
-                if order.len() > 2 && Item::new("Bring forward").icon(icon::ARROW_UP).enabled(front).keys(keys(&[ctrl, "]"])).show(ui).clicked() {
+                if order.len() > 2 && Item::new("上移一层").icon(icon::ARROW_UP).enabled(front).keys(keys(&[ctrl, "]"])).show(ui).clicked() {
                     step = Some(OrderStep::Forward);
                 }
-                if order.len() > 2 && Item::new("Send backward").icon(icon::ARROW_DOWN).enabled(back).keys(keys(&[ctrl, "["])).show(ui).clicked() {
+                if order.len() > 2 && Item::new("下移一层").icon(icon::ARROW_DOWN).enabled(back).keys(keys(&[ctrl, "["])).show(ui).clicked() {
                     step = Some(OrderStep::Backward);
                 }
-                if Item::new("Send to back").icon(icon::SELECTION_BACKGROUND).enabled(back).keys(keys(&[ctrl, "Shift", "["])).show(ui).clicked() {
+                if Item::new("置于底层").icon(icon::SELECTION_BACKGROUND).enabled(back).keys(keys(&[ctrl, "Shift", "["])).show(ui).clicked() {
                     step = Some(OrderStep::Back);
                 }
             });
@@ -1447,8 +1447,8 @@ impl App {
         // Groups: a new one of it (and the others picked in the list), into
         // another, or out of its own.
         let set = self.grouping(layer);
-        let label = if set.len() > 1 { format!("Group {} sources", set.len()) } else { "Group".to_owned() };
-        if Item::new(label).icon(icon::FOLDER_SIMPLE_PLUS).keys(keys(&[ctrl, "G"])).tip("Moved, resized, hidden and locked as one").show(ui).clicked() {
+        let label = if set.len() > 1 { format!("编组 {} 个来源", set.len()) } else { "编组".to_owned() };
+        if Item::new(label).icon(icon::FOLDER_SIMPLE_PLUS).keys(keys(&[ctrl, "G"])).tip("作为整体移动、缩放、隐藏和锁定").show(ui).clicked() {
             self.group_layers(&set);
             ui.close();
         }
@@ -1456,7 +1456,7 @@ impl App {
         let others: Vec<(u64, String)> = self.settings.groups.iter().filter(|g| Some(g.id) != own).map(|g| (g.id, g.name.clone())).collect();
         if !others.is_empty() {
             let mut into = None;
-            crate::ui_kit::submenu(ui, Item::new("Move to group").icon(icon::FOLDER_SIMPLE), |ui| {
+            crate::ui_kit::submenu(ui, Item::new("移入分组").icon(icon::FOLDER_SIMPLE), |ui| {
                 for (id, name) in &others {
                     if Item::new(name.clone()).show(ui).clicked() {
                         into = Some(*id);
@@ -1471,7 +1471,7 @@ impl App {
             }
         }
         let grouped = set.iter().any(|l| self.settings.group_of(*l).is_some());
-        if grouped && Item::new("Take out of group").icon(icon::FOLDER_SIMPLE_MINUS).show(ui).clicked() {
+        if grouped && Item::new("移出分组").icon(icon::FOLDER_SIMPLE_MINUS).show(ui).clicked() {
             for l in &set {
                 self.settings.set_group(*l, None);
             }
@@ -1479,8 +1479,8 @@ impl App {
         }
         crate::ui_kit::menu_sep(ui);
         let locked = set.iter().all(|l| self.settings.is_locked(*l));
-        let lock = Item::new(counted(if locked { "Unlock" } else { "Lock" })).icon(if locked { icon::LOCK_SIMPLE_OPEN } else { icon::LOCK_SIMPLE }).keys(keys(&[ctrl, "Shift", "L"]));
-        let lock = lock.tip(if locked { "It moves on the preview again" } else { "It can't be moved on the preview, and clicks go through it" });
+        let lock = Item::new(counted(if locked { "解锁" } else { "锁定" })).icon(if locked { icon::LOCK_SIMPLE_OPEN } else { icon::LOCK_SIMPLE }).keys(keys(&[ctrl, "Shift", "L"]));
+        let lock = lock.tip(if locked { "解锁后可在预览画面中移动" } else { "锁定后无法在预览画面中拖动，点击会穿透到下层" });
         if lock.show(ui).clicked() {
             for l in &set {
                 self.settings.set_locked(*l, !locked);
@@ -1489,13 +1489,13 @@ impl App {
         }
         // Any showing: Hide hides them all; else Show shows them.
         let on = set.iter().any(|l| self.layer_enabled(*l));
-        if Item::new(counted(if on { "Hide" } else { "Show" })).icon(if on { icon::EYE_SLASH } else { icon::EYE }).keys(keys(&["H"])).tip(if on { "Out of your clips, its settings kept" } else { "Back in your clips" }).show(ui).clicked() {
+        if Item::new(counted(if on { "隐藏" } else { "显示" })).icon(if on { icon::EYE_SLASH } else { icon::EYE }).keys(keys(&["H"])).tip(if on { "不再录进画面，但保留设置" } else { "重新录进画面" }).show(ui).clicked() {
             for l in &set {
                 self.set_layer_enabled(*l, !on);
             }
             ui.close();
         }
-        if Item::new(counted("Remove")).icon(icon::TRASH).danger().keys(keys(&["Del"])).tip("Take it out of this scene").show(ui).clicked() {
+        if Item::new(counted("移除")).icon(icon::TRASH).danger().keys(keys(&["Del"])).tip("从当前场景中移除").show(ui).clicked() {
             self.remove_layers(&set);
             ui.close();
         }
@@ -1522,15 +1522,15 @@ impl App {
             .collect();
         if !others.is_empty() {
             let mut to: Vec<(u64, String)> = Vec::new();
-            crate::ui_kit::submenu(ui, Item::new("Copy to scene").icon(icon::COPY_SIMPLE), |ui| {
+            crate::ui_kit::submenu(ui, Item::new("复制到场景").icon(icon::COPY_SIMPLE), |ui| {
                 for (id, name, has, full) in &others {
                     let item = Item::new(name.clone()).check(*has).enabled(!*full);
                     let item = if *full {
-                        item.tip("It has a webcam: a scene shows one here")
+                        item.tip("该场景已有摄像头：一个场景只能显示一个摄像头")
                     } else if *has {
-                        item.tip("It's there: placed as here (where it is, its size and crop)")
+                        item.tip("该场景中已存在：按当前位置、大小和裁剪同步")
                     } else {
-                        item.tip("The same source, placed as here")
+                        item.tip("同一来源，按当前位置和大小放置")
                     };
                     if item.show(ui).clicked() {
                         to = vec![(*id, name.clone())];
@@ -1538,7 +1538,7 @@ impl App {
                 }
                 if others.len() > 1 {
                     crate::ui_kit::menu_sep(ui);
-                    if Item::new("Every scene").tip("In each, placed as here").show(ui).clicked() {
+                    if Item::new("所有场景").tip("放入每个场景，按当前位置和大小放置").show(ui).clicked() {
                         to = others.iter().filter(|o| !o.3).map(|o| (o.0, o.1.clone())).collect();
                     }
                 }
@@ -1547,8 +1547,8 @@ impl App {
                 for (id, _) in &to {
                     self.settings.copy_to_scene(layer, *id);
                 }
-                let where_ = if to.len() == 1 { to[0].1.clone() } else { "every scene".to_owned() };
-                self.toast_icon(icon::COPY_SIMPLE, format!("Copied {title} to {where_}"));
+                let where_ = if to.len() == 1 { to[0].1.clone() } else { "所有场景".to_owned() };
+                self.toast_icon(icon::COPY_SIMPLE, format!("已将 {title} 复制到 {where_}"));
                 ui.close();
             }
         }
@@ -1556,11 +1556,11 @@ impl App {
             return;
         }
         let cam = matches!(layer, Layer::Webcam(_));
-        let item = Item::new("Unlink from other scenes").icon(icon::LINK_BREAK).enabled(!cam);
+        let item = Item::new("与其他场景解除关联").icon(icon::LINK_BREAK).enabled(!cam);
         let item = if cam {
-            item.tip("A camera opens once, in one format: what it shows is the same in every scene. Where it is, and its crop, are each scene's own")
+            item.tip("摄像头只以一种格式打开一次：各场景显示的画面相同；位置和裁剪则各自独立")
         } else {
-            item.tip("A copy of its own here: what it shows changes in this scene alone")
+            item.tip("在本场景中创建独立副本：只修改本场景中它显示的内容")
         };
         if item.show(ui).clicked()
             && let Some(new) = self.settings.unlink(layer)
@@ -1573,7 +1573,7 @@ impl App {
             {
                 *open = new;
             }
-            self.toast_icon(icon::LINK_BREAK, format!("{title} is this scene's own now"));
+            self.toast_icon(icon::LINK_BREAK, format!("{title} 现已成为本场景的独立来源"));
             ui.close();
         }
     }
@@ -1710,7 +1710,7 @@ impl App {
             if !visuals.is_empty() {
                 self.duplicate_layers(&visuals, aspect);
             } else if set.iter().any(|l| matches!(l, Layer::Webcam(_))) {
-                self.toast_icon(icon::INFO, "A camera can be in a scene once");
+                self.toast_icon(icon::INFO, "一个场景中只能有一个摄像头");
             }
         }
         if back || forward {
@@ -1811,15 +1811,15 @@ impl App {
         let name = match layers {
             [] => return,
             [one] => self.settings.layer_title(*one),
-            many => format!("{} sources", many.len()),
+            many => format!("{} 个来源", many.len()),
         };
         let mut gone = false;
         for l in layers {
             gone |= self.settings.remove_from_scene(*l);
         }
         self.forget_gone_selection();
-        let what = if gone { format!("Removed {name}") } else { format!("Took {name} out of this scene") };
-        self.toast_action(icon::TRASH, what, "Undo", crate::shell::ToastAction::UndoSources);
+        let what = if gone { format!("已移除 {name}") } else { format!("已将 {name} 移出当前场景") };
+        self.toast_action(icon::TRASH, what, "撤销", crate::shell::ToastAction::UndoSources);
     }
 
     /// A copy of each of these boxed sources (see `duplicate_layer`), all

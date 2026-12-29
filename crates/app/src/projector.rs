@@ -56,11 +56,11 @@ impl App {
             }
         }
         if self.screens.is_empty() {
-            ui_kit::menu_head(ui, "No displays found.");
+            ui_kit::menu_head(ui, "未找到显示器");
         }
         if self.projector.is_some() {
             ui_kit::menu_sep(ui);
-            if Item::new("Close the preview").keys(Some(vec!["Esc".to_owned()])).show(ui).clicked() {
+            if Item::new("关闭预览").keys(Some(vec!["Esc".to_owned()])).show(ui).clicked() {
                 self.projector = None;
                 ui.close();
             }
@@ -158,7 +158,7 @@ impl App {
                 close = true;
             }
             ui_kit::context_menu(&resp, 200.0, |ui| {
-                if Item::new("Close the preview").keys(Some(vec!["Esc".to_owned()])).show(ui).clicked() {
+                if Item::new("关闭预览").keys(Some(vec!["Esc".to_owned()])).show(ui).clicked() {
                     close = true;
                     ui.close();
                 }

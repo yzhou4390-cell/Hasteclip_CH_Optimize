@@ -46,12 +46,15 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Frames waiting for the encoder before the pacer starts dropping them, at
 /// `fps`: a sixth of a second's in Balanced mode, at least 12, at most 36;
-/// half a second's in high-performance mode, at least 16, at most 48.
+/// half a second's in high-performance mode, at least 16, at most 60.
 /// Measured at 240 fps: the encoder now and then held a frame 43 ms; the
 /// larger queue rides out those bursts instead of dropping a batch at once.
+/// At 1440p120 the hardware encoder's hold time still spikes while the screen
+/// changes every frame, and a third of a second filled up and dropped a few
+/// percent of every second; half a second's worth absorbs those spikes.
 fn queue_len(fps: u32) -> usize {
     if crate::encode_perf() == crate::EncodePerf::HighPerformance {
-        (fps as usize / 3).clamp(16, 48)
+        (fps as usize / 2).clamp(16, 60)
     } else {
         (fps as usize / 6).clamp(12, 36)
     }
@@ -107,7 +110,8 @@ impl Encoder {
         // with our raised GPU priority (`d3d::raise_gpu_priority`), CS2 kept
         // a frame's work waiting up to ~230 ms now and then; 8 frames (133 ms
         // at 60 fps) ran out and frames were skipped. The queue's and 8 more:
-        // 16 at 60 fps, 32 from 240 fps up. ~3 MB each at 1080p.
+        // 20 at 60 fps in Balanced, 68 at 120 fps in high-performance mode.
+        // ~3 MB each at 1080p, ~5.5 MB at 1440p NV12.
         let queue = queue_len(setup.fps);
         let pool = TexturePool::new(gpu, width, height, queue + 8)?;
         let (tx, rx) = mpsc::sync_channel::<Frame>(queue);
@@ -140,6 +144,7 @@ impl Encoder {
                 staging: None,
                 last_out,
                 stream: setup.stream,
+                output: None,
             };
             if let Err(e) = run.run(backend, rx) {
                 eprintln!("video encoder stopped: {e:#}");
@@ -674,6 +679,11 @@ struct Run {
     staging: Option<ID3D11Texture2D>,
     last_out: Option<Option<i64>>,
     stream: Option<usize>,
+    /// The output sample given to the MFT when it doesn't provide its own,
+    /// kept from one frame to the next: allocating a 1440p frame's buffer
+    /// every time (a few MB, 120 times a second) was CPU the encoder thread
+    /// couldn't spare, and the frames waiting for it filled the queue.
+    output: Option<IMFSample>,
 }
 
 impl Run {
@@ -909,6 +919,8 @@ impl Run {
             let provides = info.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES.0) as u32 != 0;
             let own = if provides {
                 None
+            } else if let Some(sample) = self.output.clone() {
+                Some(sample)
             } else {
                 let s = MFCreateSample()?;
                 s.AddBuffer(&MFCreateMemoryBuffer(info.cbSize.max(self.width * self.height))?)?;
@@ -919,6 +931,9 @@ impl Run {
             let result = mft.ProcessOutput(0, &mut buf, &mut status);
             let sample = ManuallyDrop::take(&mut buf[0].pSample);
             drop(ManuallyDrop::take(&mut buf[0].pEvents));
+            if !provides && let Some(s) = &sample {
+                self.output = Some(s.clone());
+            }
             match result {
                 Ok(()) => {}
                 Err(e) if e.code() == MF_E_TRANSFORM_NEED_MORE_INPUT => return Ok(false),
@@ -945,7 +960,7 @@ impl Run {
                 *last = Some(n);
             }
             let clean = sample.GetUINT32(&MFSampleExtension_CleanPoint).unwrap_or(0) != 0;
-            let buffer = sample.ConvertToContiguousBuffer()?;
+            let buffer = if provides { sample.ConvertToContiguousBuffer()? } else { sample.GetBufferByIndex(0)? };
             let mut ptr = std::ptr::null_mut();
             let mut len = 0u32;
             buffer.Lock(&mut ptr, None, Some(&mut len))?;
