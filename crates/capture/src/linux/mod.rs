@@ -1547,6 +1547,7 @@ mod tests {
         let settings = EncodeSettings {
             output_dir: dir.clone(), container_ext: "mp4".into(), fps: 30, blend_samples: 1, blend_shape: Default::default(), video_bitrate_kbps: 4000,
             size: crate::VideoSize { short_side: Some(480), ..Default::default() }, codec: crate::VideoCodec::H264, encoder: crate::EncoderMode::Software, replay_seconds: 10,
+            buffer_mode: crate::BufferMode::Memory,
             video: VideoSource::Screen { id: screen.id, hook: crate::GameHook { auto: false }, method: Default::default() },
             away_screen: None, webcam: None, layers: crate::layers::main_only(), screen: Arc::new(Mutex::new(crate::ScreenPlacement::whole(crate::Framing::Fit))),
             sources: vec![desktop.clone(), app.clone()], stream: None,
@@ -1626,6 +1627,7 @@ mod tests {
             codec: if std::env::var("HASTECLIP_CODEC").as_deref() == Ok("av1") { crate::VideoCodec::Av1 } else { crate::VideoCodec::H264 },
             encoder: if std::env::var_os("HASTECLIP_SOFTWARE").is_some() { crate::EncoderMode::Software } else { crate::EncoderMode::Auto },
             replay_seconds: 5,
+            buffer_mode: crate::BufferMode::Memory,
             video: video.clone(),
             away_screen: None,
             webcam: None,

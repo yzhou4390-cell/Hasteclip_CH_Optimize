@@ -36,6 +36,7 @@ fn settings(fps: u32, kbps: u32) -> EncodeSettings {
         codec: crate::VideoCodec::H264,
         encoder: crate::EncoderMode::Auto,
         replay_seconds: 60,
+        buffer_mode: crate::BufferMode::Memory,
         video: VideoSource::Screen { id: String::new(), hook: Default::default(), method: Default::default() },
         away_screen: None,
         webcam: None,

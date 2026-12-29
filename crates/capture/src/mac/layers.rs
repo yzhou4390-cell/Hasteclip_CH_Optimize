@@ -1060,6 +1060,7 @@ mod tests {
             codec: crate::VideoCodec::H264,
             encoder: crate::EncoderMode::Auto,
             replay_seconds: 10,
+            buffer_mode: crate::BufferMode::Memory,
             video: VideoSource::Screen { id: screen.id.clone(), hook: Default::default(), method: Default::default() },
             away_screen: None,
             webcam: None,

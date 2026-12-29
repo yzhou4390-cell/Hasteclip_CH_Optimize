@@ -2160,11 +2160,13 @@ impl App {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     let w = (ui.available_width() - 128.0).clamp(180.0, 380.0);
-                    ui.add_sized(
-                        [w, 32.0],
-                        egui::TextEdit::singleline(&mut self.cloud.quark_cookie_input)
-                            .password(true)
-                            .hint_text("粘贴 pan.quark.cn 的 Cookie…"),
+                    let _ = crate::ui_kit::secret_field(
+                        ui,
+                        egui::Id::new("quark_cookie_field"),
+                        &mut self.cloud.quark_cookie_input,
+                        "粘贴 pan.quark.cn 的 Cookie…",
+                        false,
+                        w,
                     );
                     if Btn::normal("Cookie 登录")
                         .enabled(!self.cloud.quark_busy && !self.cloud.quark_cookie_input.trim().is_empty())

@@ -115,11 +115,10 @@ impl App {
 
                 ui.label(theme::text("用户名", 12.5, W::Medium).color(p.text2));
                 ui.add_space(4.0);
-                ui.add_sized(
-                    [ui.available_width().min(420.0), 32.0],
-                    egui::TextEdit::singleline(&mut self.account.ui_username)
-                        .hint_text("3~32 位字母、数字、下划线或短横线"),
-                );
+                ui.scope(|ui| {
+                    ui.set_width(ui.available_width().min(420.0));
+                    crate::ui_kit::text_field(ui, &mut self.account.ui_username, "3~32 位字母、数字、下划线或短横线");
+                });
                 ui.add_space(10.0);
 
                 ui.label(theme::text("密码", 12.5, W::Medium).color(p.text2));
@@ -127,11 +126,13 @@ impl App {
                 let mut submit_enter = false;
                 ui.horizontal(|ui| {
                     let w = (ui.available_width() - 72.0).clamp(160.0, 348.0);
-                    let pass_resp = ui.add_sized(
-                        [w, 32.0],
-                        egui::TextEdit::singleline(&mut self.account.ui_password)
-                            .password(!self.account.ui_show_password)
-                            .hint_text("至少 6 位密码（回车登录）"),
+                    let pass_resp = crate::ui_kit::secret_field(
+                        ui,
+                        egui::Id::new("account_ui_password"),
+                        &mut self.account.ui_password,
+                        "至少 6 位密码（回车登录）",
+                        self.account.ui_show_password,
+                        w,
                     );
                     if pass_resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         submit_enter = true;
@@ -148,11 +149,9 @@ impl App {
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             let w = (ui.available_width() - 90.0).clamp(180.0, 340.0);
-                            ui.add_sized(
-                                [w, 30.0],
-                                egui::TextEdit::singleline(&mut self.settings.account_server_url)
-                                    .hint_text("http://8.148.78.12/hasteclip"),
-                            );
+                            ui.allocate_ui(egui::vec2(w, crate::ui_kit::CONTROL_H), |ui| {
+                                crate::ui_kit::text_field(ui, &mut self.settings.account_server_url, "http://8.148.78.12/hasteclip");
+                            });
                             if Btn::ghost("恢复默认").small().show(ui).clicked() {
                                 self.settings.account_server_url = crate::settings::RecordSettings::default().account_server_url;
                             }

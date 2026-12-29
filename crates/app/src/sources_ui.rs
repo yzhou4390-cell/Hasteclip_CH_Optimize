@@ -558,15 +558,14 @@ impl App {
                             changed = true;
                         }
                     });
-                    let r = ui.add(
-                        egui::Slider::new(val, lo..=hi)
-                            .show_value(false)
-                            .step_by(0.01),
-                    );
+                    let mut pos = ((*val - lo) / (hi - lo)).clamp(0.0, 1.0);
+                    let width = ui.available_width().max(120.0);
+                    let r = crate::transport::slider(ui, &mut pos, width);
                     if r.double_clicked() {
                         *val = default;
                         changed = true;
                     } else if r.changed() {
+                        *val = lo + pos * (hi - lo);
                         changed = true;
                     }
                     ui.add_space(3.0);
