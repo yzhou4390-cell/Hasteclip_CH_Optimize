@@ -1,0 +1,24 @@
+{
+ "time": "2026-12-30T03:43:13Z",
+ "releases": {
+  "v1.0.8": {
+   "published": "2026-12-29T05:22:08Z",
+   "files": {
+    "assets.win.json": 0,
+    "HasteClip-1.0.8-full.nupkg": 0,
+    "HasteClip-win-Portable.zip": 0,
+    "HasteClip-win-Setup.exe": 1,
+    "RELEASES": 1,
+    "releases.win.json": 7
+   },
+   "ids": {
+    "assets.win.json": 963378871,
+    "HasteClip-1.0.8-full.nupkg": 963378864,
+    "HasteClip-win-Portable.zip": 963378863,
+    "HasteClip-win-Setup.exe": 963378865,
+    "RELEASES": 963378862,
+    "releases.win.json": 963378942
+   }
+  }
+ }
+}
