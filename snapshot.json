@@ -1,5 +1,5 @@
 {
- "time": "2026-12-31T03:51:49Z",
+ "time": "2027-01-01T03:59:51Z",
  "releases": {
   "v1.0.8": {
    "published": "2026-12-29T05:22:08Z",
@@ -9,7 +9,7 @@
     "HasteClip-win-Portable.zip": 0,
     "HasteClip-win-Setup.exe": 1,
     "RELEASES": 1,
-    "releases.win.json": 25
+    "releases.win.json": 54
    },
    "ids": {
     "assets.win.json": 963378871,
